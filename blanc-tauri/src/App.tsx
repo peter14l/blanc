@@ -68,6 +68,8 @@ export const App: React.FC = () => {
     pendingWebNotification,
     setPendingWebNotification,
     captureTabThumbnail,
+    setTabPinned,
+    setTabMuted,
   } = useBrowserIPC();
 
   const [isFindOpen, setIsFindOpen] = useState(false);
@@ -643,7 +645,10 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  const { content: desktopPageContent, loading: desktopPageLoading, isDirect: isDesktopDirect, directSrc: desktopDirectSrc } = useWebPageLoader(activeUrl);
+  // Only invoke mock page loader in browser/dev mode when Tauri native child webviews are not available.
+  const { content: desktopPageContent, loading: desktopPageLoading, isDirect: isDesktopDirect, directSrc: desktopDirectSrc } = useWebPageLoader(
+    !isTauriAvailable ? activeUrl : undefined
+  );
 
   useEffect(() => {
     const handleMessage = (e: MessageEvent) => {
@@ -839,6 +844,8 @@ export const App: React.FC = () => {
           onCloseTab={closeTab}
           onCreateTab={(url) => createTab(url)}
           onDisableVerticalTabs={() => updateSettings({ verticalTabs: false })}
+          onTogglePinTab={(tabId, pinned) => setTabPinned?.(tabId, pinned)}
+          onToggleMuteTab={(tabId, muted) => setTabMuted?.(tabId, muted)}
         />
       )}
 
@@ -1123,6 +1130,14 @@ export const App: React.FC = () => {
           activeUrl={activeTab?.url}
           canGoBack={activeTab?.can_go_back}
           canGoForward={activeTab?.can_go_forward}
+          isPinned={Boolean(activeTab?.pinned)}
+          onTogglePinTab={() => {
+            if (activeTab) setTabPinned?.(activeTab.id, !activeTab.pinned);
+          }}
+          isMuted={Boolean(activeTab?.muted)}
+          onToggleMuteTab={() => {
+            if (activeTab) setTabMuted?.(activeTab.id, !activeTab.muted);
+          }}
           onBack={() => {
             if (activeTab) goBack(activeTab.id);
           }}

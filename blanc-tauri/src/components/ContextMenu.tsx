@@ -15,6 +15,9 @@ import {
   Layers,
   X,
   Sparkles,
+  Pin,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 
 export interface ContextMenuProps {
@@ -25,6 +28,10 @@ export interface ContextMenuProps {
   activeUrl?: string;
   canGoBack?: boolean;
   canGoForward?: boolean;
+  isPinned?: boolean;
+  onTogglePinTab?: () => void;
+  isMuted?: boolean;
+  onToggleMuteTab?: () => void;
   onBack?: () => void;
   onForward?: () => void;
   onReload?: () => void;
@@ -48,6 +55,10 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
   activeUrl = '',
   canGoBack = false,
   canGoForward = false,
+  isPinned = false,
+  onTogglePinTab,
+  isMuted = false,
+  onToggleMuteTab,
   onBack,
   onForward,
   onReload,
@@ -326,6 +337,36 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
           <Layers className="w-4 h-4 mr-2.5 text-white/60 shrink-0" />
           <span className="flex-1">Duplicate tab</span>
         </button>
+        {onTogglePinTab && (
+          <button
+            type="button"
+            onClick={() => {
+              onTogglePinTab();
+              onClose();
+            }}
+            className="w-full flex items-center px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-left transition-colors text-white/90 hover:text-white"
+          >
+            <Pin className={`w-4 h-4 mr-2.5 shrink-0 ${isPinned ? 'text-[#d4ad66]' : 'text-white/60'}`} />
+            <span className="flex-1">{isPinned ? 'Unpin tab' : 'Pin tab'}</span>
+          </button>
+        )}
+        {onToggleMuteTab && (
+          <button
+            type="button"
+            onClick={() => {
+              onToggleMuteTab();
+              onClose();
+            }}
+            className="w-full flex items-center px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-left transition-colors text-white/90 hover:text-white"
+          >
+            {isMuted ? (
+              <Volume2 className="w-4 h-4 mr-2.5 text-[#d4ad66] shrink-0" />
+            ) : (
+              <VolumeX className="w-4 h-4 mr-2.5 text-white/60 shrink-0" />
+            )}
+            <span className="flex-1">{isMuted ? 'Unmute tab' : 'Mute tab'}</span>
+          </button>
+        )}
         <button
           type="button"
           onClick={() => {

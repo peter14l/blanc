@@ -31,6 +31,57 @@ export const ShieldFlyout: React.FC<ShieldFlyoutProps> = ({
   const flyoutRef = useRef<HTMLDivElement>(null);
   const [siteProtectionEnabled, setSiteProtectionEnabled] = React.useState(true);
 
+  const isTauri = () =>
+    typeof window !== 'undefined' &&
+    ('__TAURI_INTERNALS__' in window || '__TAURI__' in window);
+
+  const url = activeTab?.url || '';
+  const isInternal = url.startsWith('blanc://') || url === 'about:blank' || !url;
+  let parsedHost = '';
+  if (!isInternal && url.startsWith('http')) {
+    try {
+      parsedHost = new URL(url).hostname;
+    } catch {}
+  }
+
+  // Check if current site is excepted in Rust AdblockEngine
+  useEffect(() => {
+    if (!isTauri() || !parsedHost || isInternal) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const { invoke } = await import('@tauri-apps/api/core');
+        const isExcepted = await invoke<boolean>('adblock_except_active', { url });
+        if (!cancelled) {
+          setSiteProtectionEnabled(!isExcepted);
+        }
+      } catch (e) {
+        console.warn('[ShieldFlyout] Failed to check adblock exception status:', e);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [url, parsedHost, isInternal]);
+
+  const handleToggleProtection = async () => {
+    const nextState = !siteProtectionEnabled;
+    setSiteProtectionEnabled(nextState);
+    if (!isTauri() || !parsedHost) return;
+    try {
+      const { invoke } = await import('@tauri-apps/api/core');
+      if (nextState) {
+        // Shields UP -> remove from exceptions list
+        await invoke('adblock_remove_exception', { hostname: parsedHost });
+      } else {
+        // Shields PAUSED -> add to exceptions list
+        await invoke('adblock_add_exception', { hostname: parsedHost });
+      }
+    } catch (e) {
+      console.warn('[ShieldFlyout] Failed to toggle adblock exception:', e);
+    }
+  };
+
   // Close on outside click or Escape
   useEffect(() => {
     if (isOpen === false) return;
@@ -58,8 +109,6 @@ export const ShieldFlyout: React.FC<ShieldFlyoutProps> = ({
 
   if (isOpen === false) return null;
 
-  const url = activeTab?.url || '';
-  const isInternal = url.startsWith('blanc://') || url === 'about:blank' || !url;
   const isHttps = url.startsWith('https://');
   const isHttp = url.startsWith('http://') && !isHttps;
 
@@ -140,7 +189,7 @@ export const ShieldFlyout: React.FC<ShieldFlyoutProps> = ({
 
           <button
             type="button"
-            onClick={() => setSiteProtectionEnabled(!siteProtectionEnabled)}
+            onClick={handleToggleProtection}
             className={`w-11 h-6 rounded-full transition-colors p-0.5 relative shrink-0 cursor-pointer ${
               siteProtectionEnabled ? 'bg-[#d4ad66]' : 'bg-white/20'
             }`}

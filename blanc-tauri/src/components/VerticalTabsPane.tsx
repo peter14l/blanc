@@ -9,6 +9,9 @@ import {
   LayoutGrid,
   Moon,
   Sparkles,
+  Pin,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { Tab } from '../types/browser';
 
@@ -21,6 +24,8 @@ interface VerticalTabsPaneProps {
   onCloseTab: (tabId: string) => void;
   onCreateTab: (url?: string) => void;
   onDisableVerticalTabs: () => void;
+  onTogglePinTab?: (tabId: string, pinned: boolean) => void;
+  onToggleMuteTab?: (tabId: string, muted: boolean) => void;
 }
 
 export const VerticalTabsPane: React.FC<VerticalTabsPaneProps> = ({
@@ -32,6 +37,8 @@ export const VerticalTabsPane: React.FC<VerticalTabsPaneProps> = ({
   onCloseTab,
   onCreateTab,
   onDisableVerticalTabs,
+  onTogglePinTab,
+  onToggleMuteTab,
 }) => {
   return (
     <aside
@@ -134,6 +141,13 @@ export const VerticalTabsPane: React.FC<VerticalTabsPaneProps> = ({
                   <Globe className="w-4 h-4" />
                 )}
 
+                {/* Pinned badge in collapsed mode */}
+                {tab.pinned && (
+                  <span className="absolute -top-1 -left-1 p-0.5 rounded-full bg-[#121212] border border-[#d4ad66]/40 text-[#d4ad66]">
+                    <Pin className="w-2.5 h-2.5 fill-[#d4ad66]" />
+                  </span>
+                )}
+
                 {/* Close dot button on hover in collapsed mode */}
                 {tabs.length > 1 && (
                   <button
@@ -183,23 +197,59 @@ export const VerticalTabsPane: React.FC<VerticalTabsPaneProps> = ({
 
               {/* Title & Hostname */}
               <div className="min-w-0 flex-1">
-                <p className="text-[13.5px] font-medium leading-tight truncate">
-                  {tab.title || hostname}
-                </p>
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <p className="text-[13.5px] font-medium leading-tight truncate">
+                    {tab.title || hostname}
+                  </p>
+                  {tab.pinned && (
+                    <span title="Pinned Tab" className="shrink-0">
+                      <Pin className="w-3 h-3 text-[#d4ad66] fill-[#d4ad66]/40" />
+                    </span>
+                  )}
+                </div>
                 <p className="text-[11.5px] text-white/40 leading-none truncate mt-0.5">
                   {hostname}
                 </p>
               </div>
 
-              {/* State badges (quiet tab / asleep) */}
+              {/* State badges (audio, quiet tab / asleep) */}
+              {(tab.audible || tab.muted) && onToggleMuteTab && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onToggleMuteTab(tab.id, !tab.muted);
+                  }}
+                  title={tab.muted ? "Unmute Tab" : "Mute Tab"}
+                  className="p-1 rounded-md text-white/50 hover:text-white hover:bg-white/10 shrink-0"
+                >
+                  {tab.muted ? <VolumeX className="w-3 h-3 text-white/40" /> : <Volume2 className="w-3 h-3 text-[#d4ad66]" />}
+                </button>
+              )}
+
               {tab.is_asleep && (
                 <span title="Tab asleep to save memory">
                   <Moon className="w-3 h-3 text-white/30 shrink-0" />
                 </span>
               )}
 
+              {/* Pin button on hover */}
+              {onTogglePinTab && !tab.pinned && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onTogglePinTab(tab.id, true);
+                  }}
+                  title="Pin tab"
+                  className="p-1 rounded-md text-white/30 hover:text-[#d4ad66] hover:bg-white/15 opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
+                >
+                  <Pin className="w-3 h-3" />
+                </button>
+              )}
+
               {/* Close Button */}
-              {tabs.length > 1 && (
+              {tabs.length > 1 && !tab.pinned && (
                 <button
                   onClick={(e) => {
                     e.stopPropagation();

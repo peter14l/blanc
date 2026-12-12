@@ -390,6 +390,12 @@ export function useBrowserIPC(): BrowserIPCContextType {
               is_active: t.id === mainWin.activeTabId,
               is_loading: t.loading ?? false,
               is_asleep: t.asleep ?? false,
+              is_pinned: t.pinned ?? false,
+              pinned: t.pinned ?? false,
+              is_private: t.private ?? false,
+              muted: t.muted ?? false,
+              audible: t.audible ?? false,
+              group_id: t.group_id ?? null,
               blocked_trackers: t.blocked ?? 0,
               can_go_back: t.can_go_back ?? false,
               can_go_forward: t.can_go_forward ?? false,
@@ -1319,6 +1325,12 @@ export function useBrowserIPC(): BrowserIPCContextType {
                   is_active: t.id === mainWin.activeTabId,
                   is_loading: t.loading ?? false,
                   is_asleep: t.asleep ?? false,
+                  is_pinned: t.pinned ?? false,
+                  pinned: t.pinned ?? false,
+                  is_private: t.private ?? false,
+                  muted: t.muted ?? false,
+                  audible: t.audible ?? false,
+                  group_id: t.group_id ?? null,
                   blocked_trackers: t.blocked ?? 0,
                   can_go_back: existing ? existing.can_go_back : (t.can_go_back ?? false),
                   can_go_forward: existing ? existing.can_go_forward : (t.can_go_forward ?? false),
@@ -1486,6 +1498,83 @@ export function useBrowserIPC(): BrowserIPCContextType {
     };
   }, [isTauriAvailable, addHistoryEntry]);
 
+  const setTabPinned = useCallback(
+    async (tabId: string, pinned: boolean): Promise<void> => {
+      setTabs((prev) =>
+        prev.map((t) => (t.id === tabId ? { ...t, pinned, is_pinned: pinned } : t))
+      );
+      if (isTauriAvailable) {
+        try {
+          const { invoke } = await import('@tauri-apps/api/core');
+          await invoke('set_tab_pinned', { tabId, pinned });
+        } catch (err) {
+          console.warn('[useBrowserIPC] set_tab_pinned failed:', err);
+        }
+      }
+    },
+    [isTauriAvailable]
+  );
+
+  const setTabMuted = useCallback(
+    async (tabId: string, muted: boolean): Promise<void> => {
+      setTabs((prev) =>
+        prev.map((t) => (t.id === tabId ? { ...t, muted } : t))
+      );
+      if (isTauriAvailable) {
+        try {
+          const { invoke } = await import('@tauri-apps/api/core');
+          await invoke('set_tab_muted', { tabId, muted });
+        } catch (err) {
+          console.warn('[useBrowserIPC] set_tab_muted failed:', err);
+        }
+      }
+    },
+    [isTauriAvailable]
+  );
+
+  const addAdblockException = useCallback(
+    async (hostname: string): Promise<void> => {
+      if (isTauriAvailable) {
+        try {
+          const { invoke } = await import('@tauri-apps/api/core');
+          await invoke('adblock_add_exception', { hostname });
+        } catch (err) {
+          console.warn('[useBrowserIPC] adblock_add_exception failed:', err);
+        }
+      }
+    },
+    [isTauriAvailable]
+  );
+
+  const removeAdblockException = useCallback(
+    async (hostname: string): Promise<void> => {
+      if (isTauriAvailable) {
+        try {
+          const { invoke } = await import('@tauri-apps/api/core');
+          await invoke('adblock_remove_exception', { hostname });
+        } catch (err) {
+          console.warn('[useBrowserIPC] adblock_remove_exception failed:', err);
+        }
+      }
+    },
+    [isTauriAvailable]
+  );
+
+  const isHostExcepted = useCallback(
+    async (urlOrHost: string): Promise<boolean> => {
+      if (isTauriAvailable) {
+        try {
+          const { invoke } = await import('@tauri-apps/api/core');
+          return await invoke<boolean>('adblock_except_active', { url: urlOrHost });
+        } catch (err) {
+          console.warn('[useBrowserIPC] adblock_except_active failed:', err);
+        }
+      }
+      return false;
+    },
+    [isTauriAvailable]
+  );
+
   // Poll or sync initial state
   useEffect(() => {
     if (isTauriAvailable) {
@@ -1545,6 +1634,11 @@ export function useBrowserIPC(): BrowserIPCContextType {
     settings,
     updateSettings,
     adblockStats,
+    setTabPinned,
+    setTabMuted,
+    addAdblockException,
+    removeAdblockException,
+    isHostExcepted,
     pendingPermissionPrompt,
     setPendingPermissionPrompt,
     respondToPermission,

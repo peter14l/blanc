@@ -11,6 +11,10 @@ export interface Tab {
   thumbnail?: string;
   is_private?: boolean;
   is_asleep?: boolean;
+  pinned?: boolean;
+  muted?: boolean;
+  audible?: boolean;
+  group_id?: string | null;
   history?: string[];
   historyIndex?: number;
 }
@@ -162,6 +166,15 @@ export interface BrowserIPCContextType {
   respondToPermission?: (id: string, allow: boolean, remember: boolean) => Promise<void>;
   dismissPermissionPrompt?: () => void;
   triggerTestPermissionPrompt?: (resource: string) => void;
+
+  // Tab Pinning & Audio Muting
+  setTabPinned?: (tabId: string, pinned: boolean) => Promise<void>;
+  setTabMuted?: (tabId: string, muted: boolean) => Promise<void>;
+
+  // Adblock Site Exceptions
+  addAdblockException?: (hostname: string) => Promise<void>;
+  removeAdblockException?: (hostname: string) => Promise<void>;
+  isHostExcepted?: (urlOrHost: string) => Promise<boolean>;
 
   // Web Notifications
   pendingWebNotification?: any;
